@@ -1,0 +1,55 @@
+{
+  "lengths": [
+    20,
+    50,
+    100
+  ],
+  "features": [
+    "repeat_rate",
+    "lag2_repeat_rate",
+    "adjacent_step_rate",
+    "frequency_imbalance",
+    "pair_repeat_rate",
+    "mean_abs_difference"
+  ],
+  "python": "3.12.16",
+  "test_read": false,
+  "fitted_preprocessing": false,
+  "models_trained": false,
+  "inputs": {
+    "train": {
+      "sha256": "986697b9736f854a4d236138f066fe5115cb9325c50be1fdb4138791936b9b5d",
+      "rows": 996
+    },
+    "valid": {
+      "sha256": "23127cc42ff8f563e2d8374bc0ffd368878b9f6e417642baeb92324de5b07eb1",
+      "rows": 332
+    }
+  },
+  "outputs": {
+    "data/features/train_L20.csv": {
+      "rows": 996,
+      "sha256": "206cb4042a7b42945d71e480c0db7ea6cc908ea5208bf06b94cff822b3089d41"
+    },
+    "data/features/train_L50.csv": {
+      "rows": 996,
+      "sha256": "40338e3081b86cd1c1e757963ec0e46ecf9cc50ff6293114f67394c6aa6b506f"
+    },
+    "data/features/train_L100.csv": {
+      "rows": 996,
+      "sha256": "921c94c727b78efd745eaafcea9521cc55e99dcfffdc9f2878f95f159151f49f"
+    },
+    "data/features/valid_L20.csv": {
+      "rows": 332,
+      "sha256": "7fe8f27b4a678d06d9fdc0cc7cf5ef8b45e76e1f49cb8ce7f8e111ba50943ebd"
+    },
+    "data/features/valid_L50.csv": {
+      "rows": 332,
+      "sha256": "a0e04840d6a442c539248c5e9d8ac9edf0d1a8755b5f7fabe9d3154d73d4b53d"
+    },
+    "data/features/valid_L100.csv": {
+      "rows": 332,
+      "sha256": "8fd0d1e46740874591647860ccdeb346a5287a59e5fbfb033ef0c2fc63c7dfc2"
+    }
+  }
+}

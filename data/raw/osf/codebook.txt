@@ -1,0 +1,99 @@
+## This codebook contains the information concerning all variables used for the analysis
+
+- age: the participants' indicated age
+
+- gender: the participants' indicated gender
+  - 1 = men
+  - 2 = women
+  - 3 = other
+
+- education_level: the participants' indicated highest level of education
+  - 1 = no high school degree
+  - 2 = lower secondary school degree
+  - 3 = secondary school degree
+  - 4 = high school degree
+  - 5 = university degree
+  - 6 = PhD
+
+- number_choices_test_trials: numbers chosen during test trial of RNG task
+(saved as strings containing all choices separated by a comma)
+
+- number_choices_latencies_test_trials: latencies in milliseconds between
+numbers chosen during test trial of RNG task
+(saved as strings containing all latencies between choices separated by a comma)
+
+- number_choices: numbers chosen during experimental trial of RNG task
+(saved as strings containing all choices separated by a comma)
+
+- number_choices_latencies: latencies in milliseconds between
+numbers chosen during experimental trial of RNG task
+(saved as strings containing all latencies between choices separated by a comma)
+
+- seriousness_check:
+  - 1 = participant indicated to have taken part in the study in a serious manner
+  - 2 = participant indicated not to have taken part in a serious manner
+
+- comments left by the participants at the end of the study are available upon
+request from the authors in order to protect their privacy.
+
+
+## personality variables
+
+- NCS: variables of need for cognition scale by
+
+    Lins de Holanda Coelho, G., H. P. Hanel, P., & J. Wolf, L. (2020).
+    The Very Efficient Assessment of Need for Cognition: Developing a Six-Item Version.
+    Assessment, 27(8), 1870–1885. https://doi.org/10.1177/1073191118793208
+
+    based on the German translation by
+
+    Bless, H., Wänke, M., Bohner, G., Fellhauer, R. F., & Schwarz, N. (1994).
+    Need for cognition: Eine Skala zur Erfassung von Engagement und Freude bei Denkaufgaben:
+    Need for cognition: a scale measuring engagement and happiness in cognitive tasks.
+    Zeitschrift für Sozialpsychologie, 25. https://doi.org/10/1779110
+
+    Item numbers were taken from
+
+    Cacioppo, J. T., Petty, R. E., & Feng Kao, C. (1984).
+    The Efficient Assessment of Need for Cognition.
+    Journal of Personality Assessment, 48(3), 306–307.
+    https://doi.org/10.1207/s15327752jpa4803_13
+
+    Items ranged from 1 (totally disagree / völlig unzutreffend) to 5 (totally agree / trifft ganz genau zu)
+
+  - NCS1: corresponds to item 1 in Cacioppo et al. (1984)
+  - NCS2: corresponds to item 2 in Cacioppo et al. (1984)
+  - NCS3: corresponds to item 3 in Cacioppo et al. (1984), reverse scoring
+  - NCS4: corresponds to item 4 in Cacioppo et al. (1984), reverse scoring
+  - NCS5: corresponds to item 11 in Cacioppo et al. (1984)
+  - NCS6: corresponds to item 15 in Cacioppo et al. (1984)
+
+- conscientiousness: variables of conscientiousness as proposed in German short scale by
+
+    Rammstedt, B., Kemper, C. J., Klein, M. C., Beierlein, C., & Kovaleva, A. (2017).
+    A Short Scale for Assessing the Big Five Dimensions of Personality: 10 Item Big Five Inventory (BFI-10).
+    methods, data, 17 Pages. https://doi.org/10.12758/MDA.2013.013
+
+  - conscientiousness1: item 3 in BFI, reverse scoring
+  - conscientiousness2: item 8 in BFI
+
+- additional measures:
+  - last_math_grade:
+    - 1 = 1 (equivalent to A)
+    - 2 = 2
+    - 3 = 3
+    - 4 = 4
+    - 5 = 5
+    - 6 = no comment
+  - stochastics_in_school:
+    - 1 = participant had stochastics classes in school
+    - 2 = participant did not have stochastics classes in school
+  - stochastics_in_uni:
+    - 1 = participant had stochastics classes in university
+    - 2 = participant did not have stochastics classes in university
+  - science_student:
+    - 1 = participant has obtained a science degree or has at some point studied it
+    - 2 = participant has no scientific experience
+  - knows_entropy:
+    - 1 = participant knows concept of entropy from computer science
+    - 2 = participant does not know the concept of entropy

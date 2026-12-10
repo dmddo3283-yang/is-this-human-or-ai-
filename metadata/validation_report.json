@@ -1,0 +1,57 @@
+{
+  "raw_human_rows": 851,
+  "included_human_rows": 830,
+  "excluded_human_rows": 21,
+  "exclusions_by_reason": {
+    "self_reported_not_serious": 16,
+    "did_not_use_all_nine_values": 1,
+    "same_value_for_at_least_50_consecutive_trials": 1,
+    "median_response_interval_at_least_2000_ms": 2,
+    "reported_using_ten_sided_die": 1
+  },
+  "generated_computer_rows": 830,
+  "main_dataset_rows": 1660,
+  "main_labels": {
+    "1": 830,
+    "0": 830
+  },
+  "reference_atmospheric_rows": 830,
+  "sequence_length": 200,
+  "allowed_values": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "generator": "Python random.Random / MT19937 / randrange(1, 10)",
+  "seed": 42,
+  "python_version": "3.12.14",
+  "duplicate_main_sequences": 0,
+  "human_computer_exact_overlaps": 0,
+  "prepared_files": {
+    "data/processed/human_sequences.csv": {
+      "rows": 830,
+      "sha256": "64bf1fd4fb77552eeed3939ef32899ca5c90641f1b50a15b134a949cf9ecfb20"
+    },
+    "data/generated/computer_sequences_seed42.csv": {
+      "rows": 830,
+      "sha256": "f25e5ea9281830330f62a7e22fa4a02012eccacf5dd526824302a29643054852"
+    },
+    "data/processed/human_vs_computer.csv": {
+      "rows": 1660,
+      "sha256": "9672b85d2bd893656e8ca4583bee2a1794b9f5b21cf4dad6cacf927e1a184677"
+    },
+    "data/processed/reference_atmospheric_sequences.csv": {
+      "rows": 830,
+      "sha256": "a0313f4a0912165340a616ab605ef656ff2702c221e64b7c49e303bf3b2f5494"
+    }
+  },
+  "splitting_performed_by_this_script": false,
+  "model_training_performed_by_this_script": false,
+  "validation": "passed"
+}

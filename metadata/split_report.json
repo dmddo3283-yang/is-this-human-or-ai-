@@ -1,0 +1,54 @@
+{
+  "source_file": "data/processed/human_vs_computer.csv",
+  "source_sha256": "9672b85d2bd893656e8ca4583bee2a1794b9f5b21cf4dad6cacf927e1a184677",
+  "seed": 42,
+  "random_state": 42,
+  "method": "stratified_group_shuffle_with_exact_per_class_counts",
+  "implementation": "Python random.Random / MT19937; sorted labels and group IDs before shuffle",
+  "python_version": "3.12.14",
+  "ratios": {
+    "train": 0.6,
+    "valid": 0.2,
+    "test": 0.2
+  },
+  "splits": {
+    "train": {
+      "file": "data/splits/train.csv",
+      "rows": 996,
+      "groups": 996,
+      "human_rows": 498,
+      "computer_rows": 498,
+      "sha256": "986697b9736f854a4d236138f066fe5115cb9325c50be1fdb4138791936b9b5d"
+    },
+    "valid": {
+      "file": "data/splits/valid.csv",
+      "rows": 332,
+      "groups": 332,
+      "human_rows": 166,
+      "computer_rows": 166,
+      "sha256": "23127cc42ff8f563e2d8374bc0ffd368878b9f6e417642baeb92324de5b07eb1"
+    },
+    "test": {
+      "file": "data/splits/test.csv",
+      "rows": 332,
+      "groups": 332,
+      "human_rows": 166,
+      "computer_rows": 166,
+      "sha256": "b0ec646125342bcfa2731f7fd0050fcf03f6b4d7e1e700b346f7df087d9d3b43"
+    }
+  },
+  "checks": {
+    "all_original_rows_preserved": true,
+    "rows_unchanged": true,
+    "sample_overlap": 0,
+    "group_overlap": 0,
+    "exact_sequence_overlap": 0,
+    "all_splits_class_balanced": true
+  },
+  "preprocessing_fitted": false,
+  "models_trained": false,
+  "test_predictions_or_scores_computed": false,
+  "test_access_during_split": "creation and structural integrity verification only",
+  "assignment_file": "metadata/split_assignments.csv",
+  "validation": "passed"
+}

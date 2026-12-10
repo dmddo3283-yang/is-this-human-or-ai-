@@ -1,0 +1,42 @@
+[
+  {
+    "path": "data/raw/osf/data.csv",
+    "url": "https://osf.io/download/75wre/",
+    "resolved_url": "https://idvyorynw6xy.compat.objectstorage.eu-frankfurt-1.oraclecloud.com/cos-prod-osf-1-files-fra/c61323e45317dae4b262e28ed83d922b87b66203650aacd9755dfe95706be257?response-content-disposition=attachment%3B+filename%3D%22data.csv%22%3B+filename%2A%3DUTF-8%27%27data.csv&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=8a1e5869d3122814cba7bd4265a84ad444199855%2F20261201%2Feu-frankfurt-1%2Fs3%2Faws4_request&X-Amz-Date=20261201T054540Z&X-Amz-Expires=60&X-Amz-SignedHeaders=host&X-Amz-Signature=32af04916814acae5fedcfe44eb2ca14b2f699c1082024a5778ca31806d800e2",
+    "bytes": 1287799,
+    "sha256": "c61323e45317dae4b262e28ed83d922b87b66203650aacd9755dfe95706be257",
+    "downloaded_at_utc": "2026-12-01T05:45:43.449250+00:00"
+  },
+  {
+    "path": "data/raw/osf/codebook.txt",
+    "url": "https://osf.io/download/qy3j6/",
+    "resolved_url": "https://idvyorynw6xy.compat.objectstorage.eu-frankfurt-1.oraclecloud.com/cos-prod-osf-1-files-fra/877eb466fbaff7d404c551aa18578db476495bd77ba22b10b9cbaaf401856549?response-content-disposition=attachment%3B+filename%3D%22codebook.txt%22%3B+filename%2A%3DUTF-8%27%27codebook.txt&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=8a1e5869d3122814cba7bd4265a84ad444199855%2F20261201%2Feu-frankfurt-1%2Fs3%2Faws4_request&X-Amz-Date=20261201T054540Z&X-Amz-Expires=60&X-Amz-SignedHeaders=host&X-Amz-Signature=63da4e76dfcbd010485b9e982784932849e733ccf99881ae626c5351fc712ad6",
+    "bytes": 4069,
+    "sha256": "877eb466fbaff7d404c551aa18578db476495bd77ba22b10b9cbaaf401856549",
+    "downloaded_at_utc": "2026-12-01T05:45:42.261252+00:00"
+  },
+  {
+    "path": "data/raw/osf/Readme.txt",
+    "url": "https://osf.io/download/6dhg9/",
+    "resolved_url": "https://idvyorynw6xy.compat.objectstorage.eu-frankfurt-1.oraclecloud.com/cos-prod-osf-1-files-fra/1fac1986f9505259742362a329024c00b9ec654542a2861ae17a72ef6bfebc79?response-content-disposition=attachment%3B+filename%3D%22Readme.txt%22%3B+filename%2A%3DUTF-8%27%27Readme.txt&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=8a1e5869d3122814cba7bd4265a84ad444199855%2F20261201%2Feu-frankfurt-1%2Fs3%2Faws4_request&X-Amz-Date=20261201T054540Z&X-Amz-Expires=60&X-Amz-SignedHeaders=host&X-Amz-Signature=d607ab06d8344efafaeae931af3b9a1dd7e9e52a71d11f2c50e94698a6776994",
+    "bytes": 1193,
+    "sha256": "1fac1986f9505259742362a329024c00b9ec654542a2861ae17a72ef6bfebc79",
+    "downloaded_at_utc": "2026-12-01T05:45:41.988296+00:00"
+  },
+  {
+    "path": "data/raw/osf/true_random_sequences.csv",
+    "url": "https://osf.io/download/abrp5/",
+    "resolved_url": "https://idvyorynw6xy.compat.objectstorage.eu-frankfurt-1.oraclecloud.com/cos-prod-osf-1-files-fra/10ece1ef5865b5bd8ba3554e94c33265ff1493e8d2e2b1c71cd6232466e05eca?response-content-disposition=attachment%3B+filename%3D%22true_random_sequences.csv%22%3B+filename%2A%3DUTF-8%27%27true_random_sequences.csv&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=8a1e5869d3122814cba7bd4265a84ad444199855%2F20261201%2Feu-frankfurt-1%2Fs3%2Faws4_request&X-Amz-Date=20261201T054540Z&X-Amz-Expires=60&X-Amz-SignedHeaders=host&X-Amz-Signature=858bd2d098570d44c4a1cbf72e9ce54d1511c698e02cfad19e76f3261a6bf093",
+    "bytes": 333292,
+    "sha256": "10ece1ef5865b5bd8ba3554e94c33265ff1493e8d2e2b1c71cd6232466e05eca",
+    "downloaded_at_utc": "2026-12-01T05:45:43.451556+00:00"
+  },
+  {
+    "path": "data/raw/osf/publication_randomness_measures_corrected.Rmd",
+    "url": "https://osf.io/download/t9647/",
+    "resolved_url": "https://idvyorynw6xy.compat.objectstorage.eu-frankfurt-1.oraclecloud.com/cos-prod-osf-1-files-fra/2b09c7e43cacf85cb8de113579cffd15035d83c56546c20a1a7429918dc3c207?response-content-disposition=attachment%3B+filename%3D%22publication_randomness_measures_corrected.Rmd%22%3B+filename%2A%3DUTF-8%27%27publication_randomness_measures_corrected.Rmd&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=8a1e5869d3122814cba7bd4265a84ad444199855%2F20261201%2Feu-frankfurt-1%2Fs3%2Faws4_request&X-Amz-Date=20261201T054540Z&X-Amz-Expires=60&X-Amz-SignedHeaders=host&X-Amz-Signature=c48676dc0457eb1a57528a1284b0a6eac137a21f623b000b24aad4a365cd3306",
+    "bytes": 36752,
+    "sha256": "2b09c7e43cacf85cb8de113579cffd15035d83c56546c20a1a7429918dc3c207",
+    "downloaded_at_utc": "2026-12-01T05:45:42.367297+00:00"
+  }
+]

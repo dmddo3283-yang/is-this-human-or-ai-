@@ -1,0 +1,855 @@
+---
+title: "main"
+author: "Tim Angelike"
+date: "17 10 2023"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+Corrected version from 02-09-2024: An error in line 382 was corrected, the line changed from 
+model <- glm(formula, family = binomial, data = data) 
+to
+model <- glm(formula, family = binomial, data = training_data)
+
+
+## Preliminaries
+
+### Load Scripts Required for Analysis
+
+```{r load_scripts, echo=FALSE, warning=FALSE}
+## load required packages
+require(ggplot2) ## 3.4.2
+require(ggpubr) ## 0.6.0
+require(papaja) ## 0.1.1
+require(acss) ## 0.3-2
+require(randfindR) ## 0.1.0
+require(randseqR) ## 0.1.0
+library(random) ## 0.2.6
+
+## In order to get full functionality, the packages randseqR, randfindR, and
+## acss must be installed from github. The following lines of code can be used
+## to do so:
+## remotes::install_github("FredHasselman/randseqR")
+## devtools::install_github("TImA97/randfindR")
+## devtools::install_github("singmann/acss")
+
+## load script used for computing all randomness measures
+source("compute_all_rand_measures.R")
+```
+
+### Set Seed
+
+Set seed at beginning to make all analyses replicable. This seed was chosen
+using the current system time while setting up the analysis (see directly below).
+
+```{r seed}
+## set seed for replicability
+# seed <- as.numeric(Sys.time())
+seed <- 1687525006 # result of previous line at moment of execution
+set.seed(seed)
+```
+
+### Load Data Set
+
+```{r load_data}
+data <- read.csv("data.csv")
+```
+
+
+### Preprocessing
+
+Transform numbers from RNG task from a comma-separated string for each participant
+into as many numeric variables in data frame as there are numbers in the sequences.
+
+```{r prepare_analysis}
+## transform raw sequences in comma-separated string format to variables one can work with
+
+## define names of new columns for storing the numbers in sequences
+trial_names <- paste0("trial_", 1:200)
+latencies_names <- paste0("latencies_trial_", 1:200)
+
+#' function to transform comma-separated numbers into distinct numerical columns
+#' 
+#' @param data data frame containing the comma-separated numbers in one column
+#' as defined by the argument 'col_name' 
+#' @param col_name name of the column in which the comma-separated numbers are stored
+#' @param new_col_names defines names of the new columns in which the numbers are
+#' supposed to be stored in the data frame
+#' @param sep character that separates the numbers from each other. By default ',' 
+#' but could be any other symbol
+#' @value returns original data frame including separate columns representing all
+#' chosen numbers 
+transform_string_to_num_vars <- function(data, col_name, new_col_names, sep = ",") {
+  data[, new_col_names] <- numeric(length = nrow(data))
+  for (i in 1:nrow(data)) {
+    choices_string <- strsplit(data[i, col_name], split = sep)[[1]]
+    data[i, new_col_names] <- as.numeric(choices_string)
+  }
+  return(data)
+}
+
+## extract chosen numbers as well as latencies between them as individual colums
+data <- transform_string_to_num_vars(data, "number_choices", trial_names,  sep = ",")
+data <- transform_string_to_num_vars(data, "number_choices_latencies", latencies_names, sep = ",")
+```
+
+### Exclusion of Participants
+
+Exclude those participants that did not seriously participate in the task.
+See paper for details on exclusion criteria from which the data were taken. 
+
+```{r plausibility_checks}
+## assign ids to each participant before conducting analyses
+data$id <- 1:nrow(data)
+paste0("total sample size: ", nrow(data))
+
+## exclude one person who indicated to have used a 10-sided dice for this task in the comments
+## (participant in row 474)
+data <- data[data$id != 474, ]
+paste0("total sample size after exclusion of cheating partcipant: ", nrow(data))
+
+## exclude participants who indicated that they did not participate in a serious manner
+data <- data[data$seriousness_check == 1, ]
+paste0("total sample size after exclusion of non-serious participations: ", nrow(data))
+
+## determine participants who did not use all possible responses
+number_distinct_values <- apply(data[, trial_names], MARGIN = 1, function(x) length(table(x)))
+
+## every participant used each available value at least once with one exception of one person that
+## only used 3 of the available option values
+all_values_used <- number_distinct_values == 9
+data <- data[all_values_used, ]
+paste0("total sample size after exclusion of participants that did not use all values: ", nrow(data))
+
+
+#' exclude participants who always chose the same response over a longer period of time
+#' 
+#' @param x sequence of numbers
+#' @param duration length of subsequences that are checked whether they are completely
+#' redundant and contain only one possible response
+#' @value returns logical value (vector of length 1) that is true if at some point in 
+#' the sequence only one response was used for the specified duration
+same_response_for_n_digits <- function(x, duration) {
+  always_same_response <- FALSE # logical variable coding whether at some point always the same response was chosen
+  max_pos <- length(x) - duration + 1
+  for (i in 1:max_pos) {
+    s <- x[i:(i+duration-1)] # extract subsequence
+    standard_deviation <- sd(s) # compute standard deviation of subsequence (equals 0 if it contains only one response)
+    always_same_response <- always_same_response | (standard_deviation == 0) 
+  }
+  return(always_same_response)
+}
+
+## check whether some participants chose 50 times in a row the same number (1/4 of the experiment)
+data$same_response_for_50_trials <-
+  apply(
+    data[, trial_names], MARGIN = 1, function(x)
+    same_response_for_n_digits(x, 50)
+  )
+data <- data[!data$same_response_for_50_trials, ]
+paste0("total sample size after exclusion of participants that selected the same value for 50 trials: ", nrow(data))
+
+## exclude participants whose median latency between trials deviates more than 500ms
+## from the sound of metronome that occurred every 1500ms
+data$median_latencies <- apply(data[, latencies_names], MARGIN = 1, median)
+data <- data[data$median_latencies < 2000, ]
+paste0("total sample size after exclusion of participants that did not sync to the metronome: ", nrow(data))
+``` 
+
+## Demographic Properties of Sample
+
+Describe Sample concerning age, gender, and educational level. 
+
+```{r demographic_data, eval=FALSE}
+## gender
+data$gender <- factor(data$gender, labels = c("male", "female", "non-binary"))
+table(data$gender)
+
+## age
+mean(data$age)
+sd(data$age)
+min(data$age)
+max(data$age)
+hist(data$age)
+
+## education (original German terms used here)
+data$education_level <- factor(data$education_level, labels = c(
+  "kein Schulabschluss", # no school degree
+  "Volks-/Hauptschulabschluss bzw. Polytechnische Oberschule mit Abschluss 8. und 9. Klasse", # secondary school certificate
+  "Mittlere Reife, Realschulabschluss bzw. Polytechnische Oberschule mit Abschluss 10. Klasse", # secondary school certificate
+  "Abitur, Fachabitur, EOS - Erweiterte Oberschule mit Abschluss 12. Klasse", # high school diploma
+  "Abgeschlossenes Studium an Hoch- oder Fachhochschule, Universität, Polytechnikum", # university degree
+  "Promotion")) # PhD
+table(data$education_level)
+```
+
+## Obtain Random Sequences
+
+Generate random sequences based on atmospheric noise data using the random package. 
+Repeating this analysis will always result in different sequences. The sequences used in 
+this analysis were, therefore, saved and can be loaded through the subsequent
+code chunk. Consequently, this code chunk will not be executed by default
+as it would to different results at every execution.
+
+```{r obtain_random_sequences, eval=FALSE}
+#' function simulates random sequences based on random.org (atmospheric noise data)
+#' @param n number of sequences to be generated
+#' @param seq_length length of sequences to be generated.
+#' @param alphabet vector containing all possible options in a sequence
+#' @value data frame containing n sequences of length seq_length composed of 
+#' numbers in the vector alphabet
+obtain_true_rng_sequences <- function(n, seq_length, alphabet) {
+  min_val <- min(alphabet)
+  max_val <- max(alphabet)
+  
+  ## generate first sequence
+  true_random <- randomNumbers(n = seq_length, min = min_val, max = max_val, col = seq_length)
+  for (i in 2:n) {
+    ## generate remaining sequences
+    sequence <- randomNumbers(n = seq_length, min = min_val, max = max_val, col = seq_length)
+    true_random <- rbind(true_random, sequence)
+  }
+  true_random <- as.data.frame(true_random)
+  return(true_random)
+}
+
+## due to a limit of numbers that can be obtained on random.org per day, it may be necessary to 
+## retrieve the random numbers in several chunks and combine them together
+true_random_sequences_1 <- obtain_true_rng_sequences(200, 200, 1:9)
+true_random_sequences_2 <- obtain_true_rng_sequences(200, 200, 1:9)
+true_random_sequences_3 <- obtain_true_rng_sequences(200, 200, 1:9)
+true_random_sequences_4 <- obtain_true_rng_sequences(200, 200, 1:9)
+true_random_sequences_5 <- obtain_true_rng_sequences(nrow(data)-800, 200, 1:9)
+true_random_sequences <-
+  rbind(
+    true_random_sequences_1,
+    true_random_sequences_2,
+    true_random_sequences_3,
+    true_random_sequences_4,
+    true_random_sequences_5
+  )
+```
+
+Load random sequences used for the present analyses.
+
+```{r read_random sequences}
+## load truly random sequences before computation of indices of randomness 
+true_random_sequences <- read.csv("true_random_sequences.csv")
+```
+
+
+## Compute all Randomness Indices
+
+Run Time Information:
+The following analyses were conducted on a Kubuntu 20-04 system with an 
+Intel-Core i7-10700F with 62GB RAM (8GB RAM are required for the analysis). 
+The total run time amounted to approximately three days.
+
+In this section, all randomness measures are being computed for the two data
+sources (human-generated and random sequences). This analysis is also conducted
+for different sequence lengths: the first 20, first 50, first 100, and the complete
+sequences with 200 numbers. If you merely wish to test the code, you can run the 
+analysis with 20 participants only. This analysis will take several hours but 
+considerably less than for the entire sample. This can be done running the following
+command here: data <- data[1:20, ]. 
+
+```{r compute_indices, warning=FALSE}
+## complete sequence
+indices_human <- compute_all_measures(data[, trial_names], 1, 9)
+indices_true_random <- compute_all_measures(true_random_sequences, 1, 9)
+
+## first 20 digits of sequence
+indices_human_first_20 <- compute_all_measures(data[, trial_names[1:20]], 1, 9)
+indices_true_random_first_20 <- compute_all_measures(true_random_sequences[, 1:20], 1, 9)
+
+## first 50 digits of sequence
+indices_human_first_50 <- compute_all_measures(data[, trial_names[1:50]], 1, 9)
+indices_true_random_first_50 <- compute_all_measures(true_random_sequences[, 1:50], 1, 9)
+
+## first 100 digits of sequence
+indices_human_first_100 <- compute_all_measures(data[, trial_names[1:100]], 1, 9)
+indices_true_random_first_100 <- compute_all_measures(true_random_sequences[, 1:100], 1, 9)
+```
+
+### Finalize Data Frames Containing the Ranomness Indices/Measures
+
+This code chunk does two things:
+1) Combine the randomness indices computed for the human-generated and random
+sequences into one data frame. This is done separately for each sequence length
+under investigation.
+2) Replace missing values for the coupon score with the value equal to the
+sequence length + 1. The logic behind this procedure is that not every possible
+number may actually occur in a sequence. As the coupon score is the mean duration
+it takes for all numbers to occur in sequence, this measure cannot be computed 
+for such sequences. Consequently, the respective value is set to the length of the
+sequence + 1 because a full set was never completed in that sequence
+(as explained in the paper). This cannot happen for the complete sequences as
+all of them contained each number at least once. 
+
+```{r replace_missing_values_coupon_score}
+## combine indices for identical sequence lengths
+## also, add variable 'agent' that allows to identify the generating source of the sequences
+agent <- factor(rep(c("human", "random_process"), each = nrow(indices_human)))
+all_indices <- rbind(indices_human, indices_true_random)
+all_indices <- cbind(agent = agent, all_indices)
+
+## preparation for first 20 digits
+indices_first_20 <- cbind(agent = agent, rbind(indices_human_first_20, indices_true_random_first_20))
+indices_first_20[(which(is.na(indices_first_20), arr.ind = TRUE))[,1], c("coupon")] <- 21
+
+## preparation for first 50 digits
+indices_first_50 <- cbind(agent = agent, rbind(indices_human_first_50, indices_true_random_first_50))
+indices_first_50[(which(is.na(indices_first_50), arr.ind = TRUE))[,1], c("coupon")] <- 51
+
+## preparation for first 100 digits
+indices_first_100 <- cbind(agent = agent, rbind(indices_human_first_100, indices_true_random_first_100))
+indices_first_100[(which(is.na(indices_first_100), arr.ind = TRUE))[,1], c("coupon")] <- 101
+```
+
+## Conduct Classification into Human-Generated and Random Sequences
+
+### Define Bootstrapping Procedure
+
+Define function that computes bootstrapped logistic regression models for 
+predicting the agent of the generated sequences (human vs. random) based on
+the individual randomness measures. This allows to compute the mean accuracy
+with which it is possible to distinguish between human-generated and random 
+sequences as well as determine the 95% confidence bounds for this differentiation. 
+
+```{r define_bootstrapping_procedure}
+## quantify differences between human data and the other data sources
+## (use bootstrapped logistic regression models for this goal)
+
+#' function that computes the bootstrapped correct classification rate for all
+#' predictors concerning their capacity to correctly identify the generating process
+#' of the sequences. This function is a wrapper for the below 'bootstrapping' function.
+#'
+#' @param data data frame containing all randomness measures (independent variables)
+#' and the generating source of the sequences (dependent variable)
+#' @param criterion_name name of the dependent variable in data to be predicted as character
+#' @param predictor_names names of the independent variables in data to predict the criterion / dependent variable
+#' @param n_resample number of bootstrapping iterations
+#' @value returns data frame containing the mean correct classification rate as 
+#' well as 95% confidence bounds for predicting the generating source based on 
+#' every individual predictor. 
+bootstrap_individual_predictors <- function(data, criterion_name, predictor_names, n_resample) {
+  class_names <- as.character(unique(data[, criterion_name]))
+  for (i in 1:length(predictor_names)) {
+    predictor_name <- predictor_names[i]
+    resampled_stats <- bootstrapping(data, criterion_name, predictor_name, class_names, n_resample)
+    stats <- c(colMeans(resampled_stats), quantile(resampled_stats$accuracy, probs = c(0.025, 0.975)))
+    names(stats) <- c("acc_mean", "acc_lb", "acc_ub")
+    if (i == 1) {
+      results <- as.data.frame(t(stats))
+    } else {
+      results <- rbind(results, stats)
+    }
+  }
+  results <- cbind(index = predictor_names, results)
+  return(results)
+}
+
+#' conduct bootstrapping (follows above described logic in 'bootstrap_individual_predictors')
+#' 
+#' @param data data frame containing all randomness measures (independent variables)
+#' and the generating source of the sequences (dependent variable)
+#' @param criterion_name name of the dependent variable in data to be predicted as character
+#' @param predictor_names names of the independent variables in data to predict the criterion / dependent variable
+#' @param class_names possible classes the criterion/dependent variable consists of
+#' @param n_resample number of bootstrapping iterations
+#' @value returns data frame containing the mean correct classification rate as 
+#' well as 95% confidence bounds for predicting the generating source based on 
+#' every individual predictor. 
+bootstrapping <- function(data, criterion_name, predictor_names, class_names, n_resample) {
+  rows <- 1:nrow(data)
+  accuracies <- numeric(length = n_resample)
+  results <- data.frame(
+    accuracy = accuracies
+  )
+
+  for (i in 1:n_resample) {
+    ## select training sample
+    rows_training <- sample(rows, nrow(data), TRUE)
+    training_data <- data[rows_training, ]
+
+    ## build model based on training sample
+    combined_predictors <- paste0(predictor_names, collapse = " + ")
+    formula <- as.formula(paste0(criterion_name, " ~ ", combined_predictors))
+    model <- glm(formula, family = binomial, data = training_data)
+
+    ## select validation sample
+    rows_validation <- rows[!rows %in% rows_training]
+    validation_data <- data[rows_validation, ]
+
+    ## predict class of validation sample based on model
+    pred <- predict(model, newdata = validation_data, type = "response")
+    predicted_class <- ifelse(pred > 0.5, class_names[2], class_names[1])
+    actual_class <- validation_data[, criterion_name]
+
+    ## compute accuracy
+    true_positives <- mean(predicted_class == class_names[1] & actual_class == class_names[1])
+    false_negatives <- mean(predicted_class == class_names[2] & actual_class == class_names[1])
+    true_negatives <- mean(predicted_class == class_names[2] & actual_class == class_names[2])
+    false_positives <- mean(predicted_class == class_names[1] & actual_class == class_names[2])
+
+    accuracy <- (true_negatives + true_positives) / (true_negatives + true_positives + false_positives + false_negatives)
+    results$accuracy[i] <- accuracy
+  }
+  return(results)
+}
+```
+
+
+### Conduct Classification
+
+Conduct the classification approach using the above defined functions for each
+randomness measure under investigation. 
+
+```{r individual_classifiers, warning=FALSE}
+criterion_name <- "agent"
+predictor_variables <- names(all_indices)[-1]
+boot_iterations <- 1000
+
+## classification based on complete sequences
+accuracy <- bootstrap_individual_predictors(
+  data = all_indices, 
+  criterion_name = criterion_name, 
+  predictor_names = predictor_variables, 
+  n_resample = boot_iterations
+)
+
+## classification based on first 20 digits
+accuracy_first_20 <- bootstrap_individual_predictors(
+  data = indices_first_20, 
+  criterion_name = criterion_name, 
+  predictor_names = predictor_variables, 
+  n_resample = boot_iterations
+)
+
+## classification based on first 50 digits
+accuracy_first_50 <- bootstrap_individual_predictors(
+  data = indices_first_50, 
+  criterion_name = criterion_name, 
+  predictor_names = predictor_variables, 
+  n_resample = boot_iterations
+)
+
+## classification based on first 100 digits
+accuracy_first_100 <- bootstrap_individual_predictors(
+  data = indices_first_100, 
+  criterion_name = criterion_name, 
+  predictor_names = predictor_variables, 
+  n_resample = boot_iterations
+)
+```
+
+### Investigate Mean Classification Rate for Complete Sequences
+
+```{r}
+mean(accuracy$acc_mean)
+min(accuracy$acc_mean)
+max(accuracy$acc_mean)
+
+## also print complete data frame with accuracies
+accuracy
+```
+
+
+### Combine Classification Results into one Data Frame for Later Visualization
+
+```{r combine_classification_results}
+## define categorical variable to differentiate between different sequence lengths
+sequence_part <-
+  factor(
+    c("first 20", "first 50", "first 100", "all 200"),
+    levels = c("first 20", "first 50", "first 100", "all 200")
+  )
+sequence_part <- rep(sequence_part, each = nrow(accuracy))
+
+combined_accuracy <- 
+  rbind(
+    accuracy_first_20,
+    accuracy_first_50,
+    accuracy_first_100,
+    accuracy
+  )
+combined_accuracy <- cbind(sequence_part = sequence_part, combined_accuracy)
+combined_accuracy$index <- factor(combined_accuracy$index, levels = unique(combined_accuracy$index))
+```
+
+### Visualize Overall Predictive Performance
+
+Visualize the predictive performance for all indices/measures into human-generated
+and random sequences. For this analysis, the overall accuracy concerning the randomness
+measures computed over the complete sequences (200 numbers) were used. 
+This analysis step required manually setting labels and colors. 
+
+```{r visualize_overall_classification}
+## define classifier labels (consistent with order of combined_accuracy$index)
+## adding or removing randomness measures will result in the need to manually
+## redefine this vector
+
+classifier_names <- c(paste0("Block Entropy ", 2:10), "RNG", "RNG2", "Coupon",
+                       "Repetition Mean", "Repetition Median", "Repetition Mode", 
+                       "Null Score", "Adjacency Ascending", "Adjacency Descending", 
+                       "Adjacency Combined", "Turning Points", "Runs", "Redundancy", 
+                       paste0("Phi ", 2:10), "LZ76", "gzip", 
+                       paste0("Complexity ", 2:10), paste0("BDM ", 2:10))
+
+## reorder classifier levels for improved visualization
+classifier_levels <- c("LZ76", "gzip", paste0("BDM ", 10:2), paste0("Complexity ", 10:2),
+                        paste0("Block Entropy ", 10:2), paste0("Phi ", 10:2),  "RNG", "RNG2", "Coupon",
+                       "Repetition Mean", "Repetition Median", "Repetition Mode", 
+                       "Null Score", "Adjacency Ascending", "Adjacency Descending", 
+                       "Adjacency Combined", "Turning Points", "Runs", "Redundancy"
+                      )
+
+classifier_groups <-
+  rep(
+    c(
+      "block entropy",
+      "Towse & Neil (1998)",
+      "compression algorithms",
+      "averaged complexity for short sequences",
+      "BDM"
+    ),
+    c(9, 22, 2, 9, 9)
+  )
+
+## classifier groups have to be repeated 4 times in data frame as each 
+## randomness measure exists for the complete sequences as well as the
+## first 20, 50, and 100 numbers of the sequences
+combined_accuracy$index_group <- rep(classifier_groups, times = 4)
+
+## reorder groups for better visualization
+accuracy$index_group <- factor(
+  classifier_groups, 
+  levels = c(
+    "Towse & Neil (1998)",
+    "block entropy",
+    "averaged complexity for short sequences",
+    "BDM",
+    "compression algorithms"
+  ))
+
+## also define labels to be displayed in plots
+classifier_labels <- factor(classifier_names, levels = classifier_levels)
+combined_accuracy$index_label <- rep(classifier_labels, times = 4)
+accuracy$index_label <- unique(combined_accuracy$index_label)
+
+ggplot(accuracy, aes(color = index_group)) + 
+  geom_point(aes(x = acc_mean, y = index_label), size = 2) + 
+  geom_errorbarh(aes(xmin = acc_lb, xmax = acc_ub, y = index_label), height = .1) +
+  theme_apa() +
+  xlim(0, 1) +
+  ylab("measure") +
+  geom_vline(xintercept = 0.5, linetype = "dashed") +
+  geom_vline(xintercept = 1) +
+  xlab("correct classification rate") +
+  scale_color_manual("group of measures", values = c("#0072B2", "#F0E442", "#D55E00", "#CC79A7", "#E69F00")) + 
+  theme(legend.position = c(.20,.90))
+ggsave("overall_accuracy.svg", width = 11, height = 10)
+```
+
+### Visualize Predictive Performance by Sequence Length
+
+Similar to the above visualization. This visualization, however, centers around
+showing the predictive performance for each randomness measure by the length
+of the sequences for which the measures were computed.
+
+#### Set Parameters for Visualization
+
+This analysis also required manually setting colors, labels, and line types. 
+
+```{r prepare_visualization}
+## use color-blind friendly color palette
+cbPalette <- c("#000000", "#999999", "#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC79A7")
+combined_accuracy$index_color <- character(length = nrow(combined_accuracy))
+
+## differentiate between different groups of randomness measures
+## for the sake of comprehensibility, treat phi index separately from the other
+## randseqR indices/measures
+randseqR_indices_labels <- c("RNG", "RNG2", "Coupon", "Repetition Median", "Null Score",  
+                             "Adjacency Combined", "Turning Points", "Runs", "Redundancy")
+phi_names <- paste0("phi_", 2:10)
+block_entropy_names <- paste0("block_entropy_", 2:10)
+bdm_names <- paste0("bdm_", 2:10)
+complexity_names <- paste0("complexity_", 2:10)
+
+## add color infomration to combined_accuracy data frame
+combined_accuracy[combined_accuracy$index_label %in% randseqR_indices_labels, "index_color"] <- 
+  rep(cbPalette[1:length(randseqR_indices_labels)], times = 4)
+combined_accuracy[combined_accuracy$index %in% phi_names, "index_color"] <- 
+  rep(cbPalette[1:length(phi_names)], times = 4)
+combined_accuracy[combined_accuracy$index %in% block_entropy_names, "index_color"] <- 
+  rep(cbPalette[1:length(block_entropy_names)], times = 4)
+combined_accuracy[combined_accuracy$index %in% bdm_names, "index_color"] <- 
+  rep(cbPalette[1:length(bdm_names)], times = 4)
+combined_accuracy[combined_accuracy$index %in% complexity_names, "index_color"] <- 
+  rep(cbPalette[1:length(complexity_names)], times = 4)
+
+## add line type information to combined_accuracy data frame
+combined_accuracy$linetype <- "solid"
+
+## deal with special case of gap score (three variants: median, mean, and mode of gaps)
+combined_accuracy[combined_accuracy$index == "repetition_mean", "index_color"] <- 
+  combined_accuracy[combined_accuracy$index == "repetition_median", "index_color"]
+combined_accuracy[combined_accuracy$index == "repetition_mode", "index_color"] <- 
+  combined_accuracy[combined_accuracy$index == "repetition_median", "index_color"]
+combined_accuracy[combined_accuracy$index == "repetition_mean", "linetype"] <- "dashed"
+combined_accuracy[combined_accuracy$index == "repetition_mode", "linetype"] <- "dotted"
+```
+
+#### Plot Predictive Performance by Sequence Length
+
+```{r plot_classification_by_sequence_length}
+#' define function for creating plots for investigating the correct classification 
+#' rate of each measure concerning its capacity to identify the generating source
+#' of the sequences. This visualization is done by the sequence length
+#' used for the analysis.
+#'
+#' @param data data frame containing the randomness measures to be visualized
+#' @param file_name file name under which the plot will be stored
+#' @param plot_title title of the plot
+#' @param legend_title title of the legend
+#' @param group_var variable that indicates according to which measures of randomness
+#' the plot will be grouped by
+#' @param var_label labels according to which measures of randomness the plot will 
+#' be grouped by. Set to the group_var by default
+#' @value returns ggplot of the data to be plotted
+plot_accuracy_by_seq_length <- function(data, file_name, plot_title, legend_title, group_var, var_label = group_var) {
+  plot <- ggplot(data, aes(x = sequence_part, y = acc_mean, group = get(group_var), color = get(var_label), linetype = get(var_label))) +
+    theme_apa() + 
+    geom_point(size = 2) + 
+    geom_line(size = 1) +
+    geom_errorbar(aes(ymin = acc_lb, ymax = acc_ub), width = .2) + 
+    xlab("digits of sequence") +
+    ylab("correct classification rate") + 
+    geom_hline(yintercept = 0.5, linetype = "dashed") +
+    geom_hline(yintercept = 1) +
+    scale_y_continuous(
+      breaks = c(0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1),
+      labels = sprintf("%.2f", c(0.40, 0.50, 0.60, 0.70, 0.80, 0.90, 1.00)),
+      limits = c(0.3, 1)
+    ) +
+    ggtitle(plot_title) + 
+    scale_linetype_manual(values = data$linetype) +
+    theme(plot.title = element_text(face="bold")) +
+    scale_color_manual(legend_title, values = data$index_color) +
+    labs(color = legend_title, linetype = legend_title)
+  
+  ggsave(paste0(file_name, ".svg"), width = 10, height = 7)
+  return(plot)
+}
+
+
+## create plot for randseqR indices (without phi index, see next plot)
+randseqR_indices_names <- c("redundancy", "rng", "rng_2", "coupon", "repetition_median", "repetition_mean", 
+                            "repetition_mode", "null_score", 
+                            "adjacency_combi", "tp_index", "runs_index")
+randseqR_indices_logical <- lapply(randseqR_indices_names, function(x) grepl(x, combined_accuracy$index))
+randseqR_without_phi_logical <- Reduce("|", randseqR_indices_logical)
+accuracy_randseqR_without_phi <- combined_accuracy[randseqR_without_phi_logical, ]
+plot_accuracy_by_seq_length(accuracy_randseqR_without_phi,
+                            file_name = "randseqR_indices",
+                            plot_title = "",
+                            legend_title = "Measures from Towse and Neil (1998)",
+                            group_var = "index",
+                            var_label = "index_label"
+)
+
+## create plot for phi index
+accuracy_phi_randseqR <- combined_accuracy[grepl("phi", combined_accuracy$index), ]
+accuracy_phi_randseqR$block_size = factor(2:10)
+acc_plot_phi <- plot_accuracy_by_seq_length(
+                            data = accuracy_phi_randseqR,
+                            file_name = "phi_indices",
+                            plot_title = "Phi Index",
+                            legend_title = "Block Size",
+                            group_var = "block_size"
+)
+
+## create plot for block entropy
+accuracy_block_entropy <- combined_accuracy[grepl("block_entropy", combined_accuracy$index), ]
+accuracy_block_entropy <- accuracy_block_entropy[accuracy_block_entropy$index != "block_entropy_1", ]
+accuracy_block_entropy$block_size = factor(2:10)
+acc_plot_block_entropy <- plot_accuracy_by_seq_length(
+                            data = accuracy_block_entropy,
+                            file_name = "block_entropy",
+                            plot_title = "Block Entropy",
+                            legend_title = "Block Size",
+                            group_var = "block_size"
+)
+
+## create plot for averaged algorithmic complexity
+accuracy_complexity <- combined_accuracy[grepl("complexity", combined_accuracy$index), ]
+accuracy_complexity$block_size = factor(2:10)
+acc_plot_complexity <- plot_accuracy_by_seq_length(
+                            data = accuracy_complexity,
+                            file_name = "complexity",
+                            plot_title = "Averaged Algorithmic Complexity",
+                            legend_title = "Block Size",
+                            group_var = "block_size"
+)
+
+## create plot block decomposition method (BDM)
+accuracy_complexity_bdm <- combined_accuracy[grepl("bdm", combined_accuracy$index), ]
+accuracy_complexity_bdm$block_size = factor(2:10)
+acc_plot_bdm <- plot_accuracy_by_seq_length(
+                            data = accuracy_complexity_bdm,
+                            file_name = "bdm",
+                            plot_title = "Block Decomposition Method (BDM)",
+                            legend_title = "Block Size",
+                            group_var = "block_size"
+)
+
+## combine all plots with measures depending on the specified block size
+ggpubr::ggarrange(acc_plot_phi, acc_plot_block_entropy, acc_plot_complexity, acc_plot_bdm,
+                  labels = c("A", "B", "C", "D"), ncol = 2, nrow = 2,
+                  common.legend = TRUE, legend = "right")
+ggsave("combined_measures.svg", width = 12, height = 8)
+```
+
+### Relationship between Algorithmic Complexity and Cycling Behavior
+
+Exploratory analysis to explain surprising finding concerning algorithmic 
+complexity. See paper for details. 
+
+```{r}
+cor.test(indices_human$complexity_10, indices_human$coupon)
+```
+
+### Investiagte BDM more closely
+
+This code chunk is meant to analyze the difference between BDM scores in 
+human-generated and random sequences more closely. For this purpose, the 
+common-language effect size is computed and plotted.
+
+```{r}
+#' use CLES to look at descriptive differences for BDM scores between human-generated
+#' and random sequences
+#' @param x first sequence to be compared against the second
+#' @param y second sequence
+#' @value probability that a randomly chosen value in x is larger than a randomly
+#' chosen value in y
+cles <- function(x, y){
+  result <- 0
+  for (i in x) {
+    larger <- mean(i > y)
+    equal <- mean(i == y)
+    sub_result <- larger + 0.5 * equal
+    result <- result + sub_result / length(x)
+  }
+  return(result)
+}
+
+## compute differences between human-generated and random sequences in BDM scores
+## for each sequence length under investigation
+humans_rows <- 1:nrow(data)
+random_rows <- (nrow(data) + 1):(nrow(data)*2)
+sequence_parts <- c("first 20", "first 50", "first 100", "all 200")
+bdm_names <- paste0("bdm_", 2:10)
+bdm_differences <- data.frame(
+  block_size = factor(rep(2:10, times = 4)),
+  sequence_part = rep(factor(sequence_parts, levels = unique(sequence_parts)), each = 9),
+  cles = c(
+    apply(indices_first_20[, bdm_names], MARGIN = 2, function(x) cles(x[humans_rows], x[random_rows])),
+    apply(indices_first_50[, bdm_names], MARGIN = 2, function(x) cles(x[humans_rows], x[random_rows])),
+    apply(indices_first_100[, bdm_names], MARGIN = 2, function(x) cles(x[humans_rows], x[random_rows])),
+    apply(all_indices[, bdm_names], MARGIN = 2, function(x) cles(x[humans_rows], x[random_rows]))
+  )
+)
+
+## plot common language effect size by sequence length for the BDM
+ggplot(bdm_differences, aes(x = sequence_part, y = cles, group = block_size, color = block_size)) +
+  theme_apa() +
+  geom_point(size = 2) +
+  geom_line(size = 1) + 
+  xlab("digits of sequence") +
+  ylim(0, 1) + 
+  geom_hline(yintercept = 0.5, linetype = "dashed") + 
+  ylab("CLES in BDM between human-generated and random sequences") +
+  scale_color_manual("BDM Block Size", values = accuracy_complexity_bdm$index_color)
+ggsave("bdm_cles.svg", width = 10, height = 7)
+```
+
+
+## Generate Summary Statistics as Table
+
+Arrange descriptive statistics and classification results in a format that can
+be used for creating a table in word or excel. This information is part of the
+appendix. 
+
+```{r generate_tables}
+## generate descriptive statistics as output for a .txt file
+indices_human_first_20$coupon <- ifelse(is.na(indices_human_first_20$coupon), 21, indices_human_first_20$coupon)
+indices_human_first_50$coupon <- ifelse(is.na(indices_human_first_50$coupon), 51, indices_human_first_50$coupon)
+indices_human_first_100$coupon <- ifelse(is.na(indices_human_first_100$coupon), 101, indices_human_first_100$coupon)
+indices_human$coupon <- ifelse(is.na(indices_human$coupon), 201, indices_human$coupon)
+
+indices_true_random_first_20$coupon <- ifelse(is.na(indices_true_random_first_20$coupon), 21, indices_true_random_first_20$coupon)
+indices_true_random_first_50$coupon <- ifelse(is.na(indices_true_random_first_50$coupon), 51, indices_true_random_first_50$coupon)
+indices_true_random_first_100$coupon <- ifelse(is.na(indices_true_random_first_100$coupon), 101, indices_true_random_first_100$coupon)
+indices_true_random$coupon <- ifelse(is.na(indices_true_random$coupon), 201, indices_true_random$coupon)
+
+all_stats <- cbind(
+  human_mean = c(
+    apply(indices_human_first_20, MARGIN = 2, mean),
+    apply(indices_human_first_50, MARGIN = 2, mean),
+    apply(indices_human_first_100, MARGIN = 2, mean),
+    apply(indices_human, MARGIN = 2, mean)
+  ),
+  human_sd =  c(
+    apply(indices_human_first_20, MARGIN = 2, sd),
+    apply(indices_human_first_50, MARGIN = 2, sd),
+    apply(indices_human_first_100, MARGIN = 2, sd),
+    apply(indices_human, MARGIN = 2, sd)
+  ),
+  random_mean = c(
+    apply(indices_true_random_first_20, MARGIN = 2, mean),
+    apply(indices_true_random_first_50, MARGIN = 2, mean),
+    apply(indices_true_random_first_100, MARGIN = 2, mean),
+    apply(indices_true_random, MARGIN = 2, mean)
+  ),
+  random_sd =  c(
+    apply(indices_true_random_first_20, MARGIN = 2, sd),
+    apply(indices_true_random_first_50, MARGIN = 2, sd),
+    apply(indices_true_random_first_100, MARGIN = 2, sd),
+    apply(indices_true_random, MARGIN = 2, sd)
+  )
+)
+
+all_stats <- as.data.frame(all_stats)
+rownames(all_stats) <- 1:nrow(all_stats)
+all_stats <- round(all_stats[, 1:4], 2)
+all_stats <- format(all_stats, nsmall = 2)
+all_stats <- cbind(measure = combined_accuracy$index_label, all_stats)
+
+#' create function to format the provided accuracies so that they can be used
+#' for a table in word or excel
+format_accuracies <- function(accuracies) {
+  accuracies <- round(accuracies, 2)
+  output <- character(length = nrow(accuracies))
+  for (i in 1:nrow(accuracies)) {
+    string <- paste0(
+      sub("0", "", format(accuracies[i, 1], nsmall = 2)), # mean accuracy
+      " [",
+      sub("0", "", format(accuracies[i, 2], nsmall = 2)), # lower bound of accuracy
+      ", ",
+      sub("0", "", format(accuracies[i, 3], nsmall = 2)), # upper bound of accuracy
+      "]"
+    )
+    output[i] <- string
+  }
+  return(output)
+}
+
+formated_accuracy <- format_accuracies(combined_accuracy[, c("acc_mean", "acc_lb", "acc_ub")])
+all_stats$accuracy <- formated_accuracy
+
+write.table(all_stats, "all_stats.txt", row.names = FALSE, col.names = TRUE, sep = ";", quote = FALSE)
+```
