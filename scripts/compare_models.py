@@ -5,6 +5,7 @@ import argparse
 import numpy as np
 import pandas as pd
 from sklearn.inspection import permutation_importance
+from sklearn.metrics import balanced_accuracy_score
 from sklearn.model_selection import StratifiedGroupKFold, cross_val_score
 
 from modeling import (
@@ -12,6 +13,10 @@ from modeling import (
     evaluate, fit_model, make_model, prediction_rows, score_people, sha256,
     versions, write_json,
 )
+
+
+def balanced_at_half(estimator, inputs, labels):
+    return balanced_accuracy_score(labels, estimator.predict_proba(inputs)[:, 1] >= .5)
 
 
 def compare(train, valid, rule_threshold):
@@ -29,7 +34,7 @@ def compare(train, valid, rule_threshold):
         models[key] = model
         cv = cross_val_score(
             make_model(key), train[list(FEATURES)], train["label"], groups=train["group_id"],
-            cv=folds, scoring="balanced_accuracy", n_jobs=1, error_score="raise",
+            cv=folds, scoring=balanced_at_half, n_jobs=1, error_score="raise",
         )
         result = evaluate(valid["label"], score_people(model, valid))
         train_result = evaluate(train["label"], score_people(model, train))
@@ -105,7 +110,7 @@ def main():
     threshold = best["threshold"]
 
     def score_at_threshold(estimator, inputs, labels):
-        return evaluate(labels, estimator.predict_proba(inputs)[:, 1], threshold)["balanced_accuracy"]
+        return balanced_accuracy_score(labels, estimator.predict_proba(inputs)[:, 1] >= threshold)
 
     permutation = permutation_importance(
         model, valid[list(FEATURES)], valid["label"], scoring=score_at_threshold,
