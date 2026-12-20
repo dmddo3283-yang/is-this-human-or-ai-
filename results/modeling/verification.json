@@ -1,0 +1,38 @@
+{
+  "train_counts": {
+    "0": 498,
+    "1": 498
+  },
+  "one_row_repeat": {
+    "sample_id": "H0635",
+    "matching_left_positions": [
+      28,
+      49
+    ],
+    "numerator": 2,
+    "denominator": 99,
+    "repeat_rate": 0.020202020202020204
+  },
+  "train_repeat_means": {
+    "0": 0.1115776236258164,
+    "1": 0.042939434505699564
+  },
+  "scoreboard_candidate_at_0_5": {
+    "tn": 158,
+    "fp": 8,
+    "fn": 7,
+    "tp": 159,
+    "balanced_accuracy": 0.9548192771084337,
+    "top50_actual_human": 50,
+    "precision_at_50": 1.0
+  },
+  "valid_at_frozen_threshold": {
+    "tn": 163,
+    "fp": 3,
+    "fn": 8,
+    "tp": 158,
+    "balanced_accuracy": 0.9668674698795181,
+    "top50_actual_human": 50,
+    "precision_at_50": 1.0
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "model": "svm",
+  "name": "SVM",
+  "length": 100,
+  "features": [
+    "repeat_rate",
+    "lag2_repeat_rate",
+    "adjacent_step_rate",
+    "frequency_imbalance",
+    "pair_repeat_rate",
+    "mean_abs_difference"
+  ],
+  "selection": "valid_with_train_cv_tiebreak",
+  "threshold": 0.6,
+  "seed": 42,
+  "rule_threshold": 0.1111111111111111,
+  "versions": {
+    "numpy": "2.4.4",
+    "pandas": "3.0.2",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.8.0",
+    "xgboost": "3.2.0",
+    "lightgbm": "4.7.0",
+    "matplotlib": "3.11.2"
+  },
+  "train_features_sha256": "921c94c727b78efd745eaafcea9521cc55e99dcfffdc9f2878f95f159151f49f",
+  "valid_features_sha256": "8fd0d1e46740874591647860ccdeb346a5287a59e5fbfb033ef0c2fc63c7dfc2"
+}
