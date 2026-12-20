@@ -242,7 +242,7 @@ def main():
     sources_line(document, 3, "인공지능 모델링 2학기 프로젝트 안내.", "https://sour-tile-80c.notion.site/2-4246919f29fd80619de4c9034bc73431")
     sources_line(document, 4, "분류와 모델 평가, 수업 노션.", "https://abrupt-hedge-9ed.notion.site/3f107f28b1a481baa794f2228581b5d3")
     sources_line(document, 5, "scikit-learn 1.8 사용 설명서.", "https://scikit-learn.org/1.8/user_guide.html")
-    p(document, "AI 도움은 Codex로 받았다. 데이터 탐색과 보고서 2번 작업은 2026-12-10, 모델 비교와 보고서 정리는 2026-12-20~21에 진행했다.", size=9.25)
+    p(document, "AI 도움은 Codex로 받았다. 데이터 탐색과 보고서 2번 작업은 2026-12-10, 모델 비교와 보고서 정리는 2026-12-20에 진행했다.", size=9.25)
 
     document.add_page_break()
     heading(document, "부록")

@@ -10,7 +10,7 @@
 - 한 행은 한 개의 숫자열이며, 각 숫자열은 1~9의 정수 200개입니다.
 - `label=1`은 사람, `label=0`은 컴퓨터입니다.
 - 사람 숫자열은 실제 공개 연구 자료입니다. 컴퓨터 숫자열은 Python `random.Random(42)`의 MT19937을 사용해 각 숫자를 독립적으로 균등 추출한 합성 자료입니다.
-- Train 996개·Valid 332개·Test 332개로 분할했습니다(60:20:20, seed=42). 각 분할에서 사람과 컴퓨터 비율은 1:1입니다. 2026-12-10에 Train/Valid의 길이 20·50·100 특징 6개와 Train 탐색 그래프 2개를 만들었습니다. 모델 학습과 Test 평가는 아직 하지 않았습니다.
+- Train 996개·Valid 332개·Test 332개로 분할했습니다(60:20:20, seed=42). 각 분할에서 사람과 컴퓨터 비율은 1:1입니다. 2026-12-10에 Train/Valid의 길이 20·50·100 특징 6개와 Train 탐색 그래프 2개를 만들었습니다. 기준선과 수업 모델 7개의 검증 결과는 아래에 있습니다.
 - 학습을 시작할 때는 `data/splits/train.csv`와 `data/splits/valid.csv`를 사용하세요. 분할 이유와 Test 사용 규칙은 [분할 설명](docs/data_split.md)에 기록했습니다.
 
 ## 파일 구성
@@ -79,7 +79,7 @@ python3 scripts/split_data.py
 - OSF 프로젝트에 표시된 원자료·코드 라이선스: CC BY 4.0. 수집 당시 응답은 `metadata/osf_license.json`, 본문은 `SOURCE_LICENSE.txt`에 보관했습니다.
 - 이 프로젝트에서 한 변경: 원저자 제외 기준 적용, 숫자열 열 분리, 추적용 ID와 분류 정답 추가, 컴퓨터 의사난수 생성. 원본은 그대로 보관했습니다.
 
-연구진의 전체 분석은 실행하지 않았고, 논문 점수의 재현을 주장하지 않습니다. 현재 완료 범위는 원자료 수집, 작업용 데이터 준비, 데이터 분할, 구조와 값 검증, Train/Valid 특징 추출 및 Train 탐색입니다. Test 모델 평가는 아직 하지 않았습니다.
+연구진의 전체 분석은 실행하지 않았고, 논문 점수의 재현을 주장하지 않습니다. 원자료 준비 과정과 Train 탐색 결과에 이어, 아래에서 모델 비교와 최종 판정 절차를 설명합니다.
 
 ## 특징 추출과 그래프
 
@@ -93,3 +93,32 @@ python3 -m venv .venv
 ```
 
 `data/features/`에 길이별 Train/Valid 특징 CSV를, `results/eda/`에 그래프 PNG·지표 JSON·요약 CSV를 저장합니다. 특징 계산 자체에는 외부 패키지가 필요 없고, 교차 검산과 그래프에는 NumPy·Matplotlib을 사용합니다. 전체 버전은 `requirements-lock.txt`에 기록했습니다.
+
+## 수업 순서로 모델 비교 재현하기
+
+아래 명령은 저장소 루트에서 Python 3.12로 실행한다. macOS에서 XGBoost와 LightGBM이 OpenMP를 찾지 못하면 수업 환경과 같이 `brew install libomp`로 설치한다. 고정 분할과 특징 파일이 포함되어 있으므로 모델 비교부터 재현할 때는 바로 아래 명령을 실행한다.
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements-lock.txt
+.venv/bin/python scripts/compare_models.py
+.venv/bin/python scripts/verify_results.py
+.venv/bin/python scripts/plot_models.py
+```
+
+1. 모두 컴퓨터로 분류하는 방식과 연속 반복률 < 1/9 규칙을 평가한다.
+2. 수업에 나온 로지스틱 회귀, KNN, SVM, 결정 트리, 랜덤 포레스트, XGBoost, LightGBM을 같은 Valid 332개에 적용한다. `scoreboard.csv`는 임계값 0.50 기준이다. 순위는 균형 정확도를 먼저 보고, 동률이면 ROC-AUC를 사용한다.
+3. Valid 상위권에서 1%p 이내 차이는 Train 내부 5겹 교차검증 평균으로 구분한다. 기본 길이 100과 여섯 특징을 유지하고 길이 변경과 특징 제거는 별도 비교로 기록한다. 임계값 후보마다 Valid를 비교한 뒤 설정을 `results/modeling/frozen_candidate.json`에 저장한다.
+4. 검산 코드는 원본 Train 숫자열과 저장된 예측을 읽는다. 그래프는 기계 판독용 JSON에서 Matplotlib으로 다시 그린다. 한글 글꼴은 AppleGothic, 맑은 고딕 또는 Noto Sans CJK KR 등을 이용한다.
+
+기본 임계값에서 Valid 1위는 SVM 95.48%다. 최종 후보 임계값 0.60에서 Valid 균형 정확도는 96.69%다. `verification.json`은 Train 원자료와 저장된 예측을 다른 계산으로 대조한다.
+
+최종 판정 요청을 받은 경우 후보를 확정한 상태에서 아래 명령을 한 번 실행한다. 이후 수치와 그래프 검산에는 저장된 예측을 쓴다. 판정 뒤 Valid 순위를 재현하려면 별도 작업 복사본에서 `results/modeling/.test_started`와 `results/modeling/test_result.json`을 가져오지 않고 위의 모델 비교 명령을 실행한다.
+
+```sh
+.venv/bin/python scripts/final_test.py --confirm '최종 판정'
+.venv/bin/python scripts/verify_results.py
+.venv/bin/python scripts/plot_models.py
+```
+
+[프로젝트 안내](https://sour-tile-80c.notion.site/2-4246919f29fd80619de4c9034bc73431)와 [수업 자료](https://abrupt-hedge-9ed.notion.site/3f107f28b1a481baa794f2228581b5d3)를 참고했다. 실험 전 예상의 작성자와 결과는 [ai_log.md](ai_log.md)에 기록했다.
