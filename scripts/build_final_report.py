@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from datetime import date
 from pathlib import Path
 
 from docx import Document
@@ -111,6 +112,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--template", type=Path, default=ROOT / "docs/data_report.docx")
+    parser.add_argument("--submission-date", type=date.fromisoformat, metavar="YYYY-MM-DD")
     args = parser.parse_args()
     v = load(RESULTS / "validation.json")
     ver = load(RESULTS / "verification.json")
@@ -136,6 +138,12 @@ def main():
             body.remove(child)
     for para in document.paragraphs[:2]:
         para.paragraph_format.space_after = Pt(10)
+    if args.submission_date:
+        date_field = "제출일: ____________"
+        date_run = next((run for run in document.paragraphs[1].runs if date_field in run.text), None)
+        if date_run is None:
+            parser.error("보고서 양식에서 제출일 빈칸을 찾지 못했습니다.")
+        date_run.text = date_run.text.replace(date_field, f"제출일: {args.submission_date.isoformat()}")
 
     heading(document, "요약")
     overview = f"사람과 컴퓨터가 고른 숫자열 1,660개를 모아 출처를 구분했다. 앞 100개에서 계산한 특징 여섯 개로 기준선 두 개와 수업 모델 일곱 개를 비교했다. {chosen}의 Valid 균형 정확도는 임계값 {spec['threshold']:.2f}에서 {pct(measured['balanced_accuracy'])}였다."
@@ -153,7 +161,7 @@ def main():
         ["분할", "Train 996, Valid 332, Test 332. 각 집합의 사람과 컴퓨터 수가 같다. 원본 숫자열 단위로 나눴다."],
         ["정제", "연구진 기준으로 사람 원자료 851개 중 21개를 제외했다. 정제 자료에서 결측·범위 벗어남·완전 중복은 각 0건."],
     ], [3.1, 13.9])
-    p(document, "분할을 고정한 뒤 각 행의 앞 20개, 50개, 100개를 사용했다. 모델에 넣은 것은 숫자열에서 계산한 특징뿐이다. 표본 ID, 출처, 행 번호와 정답을 입력에서 뺐고 표준화는 각 모델의 학습 자료 안에서 맞췄다.", after=0)
+    p(document, "자료를 나눈 뒤 숫자열마다 앞 20자리, 50자리, 100자리에서 특징을 계산했다. 표본 ID와 출처, 원자료의 행 번호, 정답은 모델 입력에서 뺐다. 표준화에 필요한 값은 학습 자료에서 구했다.", after=0)
 
     heading(document, "2. 데이터와 탐색 그래프", new_page=True)
     p(document, "특징은 연속 반복률, 두 칸 간격 반복률, 이웃 차이가 1인 비율, 숫자 사용 빈도의 불균형, 숫자쌍 반복률, 이웃 숫자의 평균 절대 차이다. 연속 반복률은 같은 숫자가 붙어 나온 횟수를 가능한 인접쌍 수로 나눠 구했다.")
@@ -163,8 +171,8 @@ def main():
            "그림 2. 숫자별 빈도 불균형은 사람 8.92%, 컴퓨터 11.08%였다. 이 표본에서는 사람이 숫자들을 평균적으로 더 고르게 사용했다.", 14.6)
 
     heading(document, "3. 기준선과 모델 비교", new_page=True)
-    rule_ownership = ("학생이 채택한" if student.get("rule_accepted") else "준비 단계에서 제안한")
-    p(document, f"모든 숫자열을 컴퓨터로 분류하는 기준선과 {rule_ownership} 반복률 규칙을 먼저 계산했다. 두 번째 규칙은 연속 반복률이 {pct(spec['rule_threshold'])} 미만이면 사람으로 분류한다. 독립 균등 추출에서 다음 숫자가 이전과 같을 확률은 1/9다. 이어서 일곱 모델을 같은 Valid 332개에 적용했다.")
+    repeat_rule = "내가 채택한 반복률 규칙" if student.get("rule_accepted") else "연속 반복률을 이용한 규칙"
+    p(document, f"먼저 모든 숫자열을 컴퓨터로 분류하는 방법과 {repeat_rule}을 비교했다. 이 규칙에서는 연속 반복률이 {pct(spec['rule_threshold'])} 미만인 숫자열을 사람으로 분류했다. 1~9에서 숫자를 하나씩 독립적으로 고를 때 직전과 같은 숫자가 나올 확률은 1/9이다. 그다음 일곱 모델을 같은 Valid 332개에 적용했다.")
     rows = [[r["rank"], r["name"], pct(r["balanced_accuracy"]), pct(r["precision"]),
              pct(r["recall"]), f"{r['f1']:.3f}", f"{r['roc_auc']:.3f}"]
             for r in v["scoreboard"]]
@@ -189,7 +197,7 @@ def main():
     heading(document, "후보와 임계값 선택", 2)
     contenders = [r for r in v["scoreboard"] if r["kind"] == "model"][:2]
     cv = selected_row["cv_mean"]
-    p(document, f"{chosen}의 기본 Valid 점수는 {pct(selected_row['balanced_accuracy'])}, Train 5겹 교차검증 평균은 {pct(cv)}였다. Valid 상위 두 모델의 차이는 {(contenders[0]['balanced_accuracy'] - contenders[1]['balanced_accuracy'])*100:.2f}%p로 작았다. {chosen}을 쓴 이유는 같은 자료와 설정에서 비교했을 때 검증 결과가 가장 앞선 후보였기 때문이다.")
+    p(document, f"기본 임계값에서 {chosen}의 Valid 점수는 {pct(selected_row['balanced_accuracy'])}, Train 5겹 교차검증 평균은 {pct(cv)}였다. Valid 1위와 2위의 차이는 {(contenders[0]['balanced_accuracy'] - contenders[1]['balanced_accuracy'])*100:.2f}%p였다. 점수 차이가 작아서 두 모델의 성능은 비슷하다고 봤고, Valid 점수가 조금 더 높았던 {chosen}을 후보로 골랐다.")
     checks = [r for r in v["thresholds"] if r["threshold"] in (.4, .5, .6, .7, .8)]
     table(document, ["임계값", "정밀도", "재현율", "균형 정확도", "FP", "FN"], [
         [f"{r['threshold']:.2f}", pct(r["precision"]), pct(r["recall"]), pct(r["balanced_accuracy"]), r["fp"], r["fn"]]
@@ -200,12 +208,18 @@ def main():
     if final:
         p(document, f"{chosen}을 Train에서 학습한 뒤 Test에서 한 번 평가했다. 균형 정확도는 {pct(metrics['balanced_accuracy'])}였다. 임계값을 고른 Valid의 {pct(measured['balanced_accuracy'])}와 차이는 {abs(metrics['balanced_accuracy']-measured['balanced_accuracy'])*100:.2f}%p다.")
     else:
-        p(document, f"고정 후보는 {chosen}, 길이 {spec['length']}, 임계값 {spec['threshold']:.2f}다. 아래 혼동행렬은 후보 선정에 사용한 Valid 결과다. Test 자료는 평가에 사용하지 않았다.")
+        p(document, f"아래 혼동행렬은 숫자열의 앞 {spec['length']}자리에서 구한 특징을 바탕으로 {chosen}이 임계값 {spec['threshold']:.2f}에서 Valid를 분류한 결과다. Test 자료는 평가에 사용하지 않았다.")
     figure(document, RESULTS / "05_confusion_matrix.png",
            f"그림 5. {status} {metrics['n']}개 중 사람 {metrics['tp']}개와 컴퓨터 {metrics['tn']}개를 맞혔다. 컴퓨터를 사람으로 본 경우는 {metrics['fp']}개, 사람을 컴퓨터로 본 경우는 {metrics['fn']}개였다.", 10.5)
-    p(document, f"검토 예산 50개를 적용하면 모델 점수 상위 50개 중 실제 사람 숫자열은 {metrics['top_k_tp']}개였다. Precision@50은 {pct(metrics['precision_at_k'])}이고, 같은 집합에서 무작위로 50개를 골랐을 때의 기대값 {metrics['random_expected_tp']:.0f}개와 비교하면 {metrics['lift_at_k']:.2f}배다.")
+    top_count = metrics["top_k"]
+    top_human = metrics["top_k_tp"]
+    if top_human == top_count:
+        top_summary = f"{chosen} 점수가 가장 높은 {top_count}개는 모두 사람이 만든 숫자열이었다."
+    else:
+        top_summary = f"{chosen} 점수가 가장 높은 {top_count}개 중 사람이 만든 숫자열은 {top_human}개였다."
+    p(document, f"{top_summary} 같은 {status}에서 {top_count}개를 무작위로 골랐다면 사람 숫자열은 평균 {metrics['random_expected_tp']:.0f}개 나온다.")
     flag = v["importance"][0]
-    p(document, f"Valid에서 두 칸 반복률을 섞었을 때 균형 정확도가 평균 {flag['mean']*100:.2f}%p 내려 가장 큰 변화가 나타났다. 이 값은 나머지 특징을 유지했을 때 모델이 그 열에 얼마나 의존했는지를 보여 준다.")
+    p(document, f"Valid에서 특징별로 값의 순서를 섞어 봤다. 두 칸 반복률을 섞었을 때 균형 정확도가 평균 {flag['mean']*100:.2f}%p 떨어져 하락 폭이 가장 컸다.")
     examples = []
     for actual in (0, 1):
         errors = [r for r in cases if r["actual"] == actual and r["prediction"] != actual]
@@ -215,8 +229,8 @@ def main():
                              f"{sample['score']:.3f}", pct(sample["repeat_rate"]), pct(sample["lag2_repeat_rate"])])
     table(document, [f"{status} 표본", "실제 → 예측", "사람 점수", "연속 반복률", "두 칸 반복률"],
           examples, [3, 4.5, 3, 3.25, 3.25])
-    p(document, "틀린 사례는 각 오류 방향에서 점수가 판정 기준과 가장 멀었던 표본이다. 컴퓨터 표본에서도 반복이 우연히 적을 수 있고, 사람 표본에서도 반복이 많이 나올 수 있다.")
-    p(document, student.get("proposal", "수업 활동에서는 판정과 함께 두 반복률을 보여 주고, 틀린 표본도 함께 살펴보는 방식을 제안한다. 다른 참가자나 난수원에 같은 결과가 나오는지는 새 자료로 확인할 필요가 있다."), after=0)
+    p(document, "틀린 사례 중 사람 점수가 판정 기준과 가장 멀었던 표본을 오류 유형별로 골랐다. 컴퓨터가 만든 숫자열에도 반복이 적은 경우가 있었고, 사람이 고른 숫자열에도 반복이 많은 경우가 있었다.")
+    p(document, student.get("proposal", "이 방법을 수업에서 써 본다면 분류 결과와 두 반복률을 나란히 보여 주고, 틀린 표본도 같이 살펴보고 싶다. 다른 참가자나 다른 난수 생성기로 만든 자료에서도 비슷한 결과가 나올지는 확인이 필요하다."), after=0)
 
     heading(document, "6. AI 활용과 숫자 검증", new_page=True)
     p(document, "Codex에 데이터 처리와 모델 학습 코드, 그래프 제작, 표 정리를 맡겼다. Codex로 작성한 별도 검산 코드가 원본 Train CSV와 저장된 예측을 읽어 아래 수치를 다시 계산했다.")
@@ -234,7 +248,7 @@ def main():
     if student.get("reflection"):
         p(document, student["reflection"])
     else:
-        p(document, f"연속 반복률을 빼면 점수가 떨어질 거라는 예상과 달리 Valid 균형 정확도는 {pct(v['ablation'][1]['balanced_accuracy'])}로 같았다. 두 칸 반복률까지 빼자 {pct(v['ablation'][2]['balanced_accuracy'])}로 떨어졌다. 두 특징이 숫자의 반복에 관한 정보를 일부 공유하는 것 같았다.")
+        p(document, f"연속 반복률을 빼면 점수가 떨어질 거라는 예상과 달리 Valid 균형 정확도는 {pct(v['ablation'][1]['balanced_accuracy'])}로 같았다. 두 칸 반복률까지 빼자 {pct(v['ablation'][2]['balanced_accuracy'])}로 떨어졌다. 한 특징을 빼도 다른 특징에 반복 습관을 보여 주는 정보가 남아 있었을 수 있다고 생각했다.")
     heading(document, "참고문헌")
     sources_line(document, 1, "Angelike, T., & Musch, J. (2024). A comparative evaluation of measures to assess randomness in human-generated sequences. Behavior Research Methods, 56, 7831–7848.", "https://doi.org/10.3758/s13428-024-02456-7")
     sources_line(document, 2, "공개 데이터와 코드, OSF xwzup, CC BY 4.0.", "https://osf.io/xwzup/")
