@@ -194,7 +194,7 @@ def main():
     table(document, ["임계값", "정밀도", "재현율", "균형 정확도", "FP", "FN"], [
         [f"{r['threshold']:.2f}", pct(r["precision"]), pct(r["recall"]), pct(r["balanced_accuracy"]), r["fp"], r["fn"]]
         for r in checks], [2.6, 3.0, 3.0, 3.8, 2.3, 2.3])
-    p(document, f"Valid에서 0.05 간격으로 임계값을 비교했다. {spec['threshold']:.2f}에서 균형 정확도가 {pct(measured['balanced_accuracy'])}로 가장 높았으며, 이 값을 후보 설정에 저장했다.", after=0)
+    p(document, f"Valid에서 0.05 간격으로 임계값을 비교했다. 균형 정확도가 가장 높았던 {spec['threshold']:.2f}을 최종 임계값으로 정했다.", after=0)
 
     heading(document, "5. 판정 결과와 해석", new_page=True)
     if final:
@@ -215,7 +215,7 @@ def main():
                              f"{sample['score']:.3f}", pct(sample["repeat_rate"]), pct(sample["lag2_repeat_rate"])])
     table(document, [f"{status} 표본", "실제 → 예측", "사람 점수", "연속 반복률", "두 칸 반복률"],
           examples, [3, 4.5, 3, 3.25, 3.25])
-    p(document, "틀린 사례는 각 오류 방향에서 점수가 판정 기준과 가장 멀었던 표본이다. 컴퓨터 표본에서도 반복이 우연히 적을 수 있고, 사람 표본에서도 반복이 많이 나올 수 있다. 이런 겹침이 개별 판정을 어렵게 만든다.")
+    p(document, "틀린 사례는 각 오류 방향에서 점수가 판정 기준과 가장 멀었던 표본이다. 컴퓨터 표본에서도 반복이 우연히 적을 수 있고, 사람 표본에서도 반복이 많이 나올 수 있다.")
     p(document, student.get("proposal", "수업 활동에서는 판정과 함께 두 반복률을 보여 주고, 틀린 표본도 함께 살펴보는 방식을 제안한다. 다른 참가자나 난수원에 같은 결과가 나오는지는 새 자료로 확인할 필요가 있다."), after=0)
 
     heading(document, "6. AI 활용과 숫자 검증", new_page=True)
@@ -234,14 +234,13 @@ def main():
     if student.get("reflection"):
         p(document, student["reflection"])
     else:
-        p(document, f"연속 반복률을 빼면 점수가 떨어질 거라는 예상과 달리 Valid 균형 정확도는 {pct(v['ablation'][1]['balanced_accuracy'])}로 같았다. 두 칸 반복률까지 빼자 {pct(v['ablation'][2]['balanced_accuracy'])}로 떨어졌다. 두 특징이 숫자의 반복에 관한 정보를 일부 공유하는 것 같았다. 다음에는 비슷한 특징을 하나씩 빼 보고, 함께 뺐을 때 결과가 얼마나 달라지는지도 비교해 보고 싶다.")
+        p(document, f"연속 반복률을 빼면 점수가 떨어질 거라는 예상과 달리 Valid 균형 정확도는 {pct(v['ablation'][1]['balanced_accuracy'])}로 같았다. 두 칸 반복률까지 빼자 {pct(v['ablation'][2]['balanced_accuracy'])}로 떨어졌다. 두 특징이 숫자의 반복에 관한 정보를 일부 공유하는 것 같았다.")
     heading(document, "참고문헌")
     sources_line(document, 1, "Angelike, T., & Musch, J. (2024). A comparative evaluation of measures to assess randomness in human-generated sequences. Behavior Research Methods, 56, 7831–7848.", "https://doi.org/10.3758/s13428-024-02456-7")
     sources_line(document, 2, "공개 데이터와 코드, OSF xwzup, CC BY 4.0.", "https://osf.io/xwzup/")
     sources_line(document, 3, "인공지능 모델링 2학기 프로젝트 안내.", "https://sour-tile-80c.notion.site/2-4246919f29fd80619de4c9034bc73431")
     sources_line(document, 4, "분류와 모델 평가, 수업 노션.", "https://abrupt-hedge-9ed.notion.site/3f107f28b1a481baa794f2228581b5d3")
     sources_line(document, 5, "scikit-learn 1.8 사용 설명서.", "https://scikit-learn.org/1.8/user_guide.html")
-    p(document, "AI 도움은 Codex로 받았다. 데이터 탐색과 보고서 2번 작업은 2026-12-10, 모델 비교와 보고서 정리는 2026-12-20에 진행했다.", size=9.25)
 
     heading(document, "부록", new_page=True)
     p(document, "실험 규칙은 저장소의 CLAUDE.md, 파이썬 패키지 버전은 requirements-lock.txt, 실행 순서와 자료 위치는 README.md에 있다. 아래는 ai_log.md의 실행 전 예상과 결과 기록이다.")
