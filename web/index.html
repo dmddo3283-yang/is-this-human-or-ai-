@@ -14,7 +14,7 @@
       <header class="page-header">
         <div>
           <h1>숫자열 분류</h1>
-          <p id="input-guide">1~9 숫자 100개를 입력하세요.</p>
+          <p id="input-guide">1~9 숫자 30개를 입력하세요.</p>
         </div>
         <span id="model-name" class="model-name">SVM</span>
       </header>
@@ -24,9 +24,9 @@
           <form id="classify-form">
             <div class="field-header">
               <label id="sequence-label" for="sequence">숫자열</label>
-              <span id="digit-count" class="digit-count" aria-live="polite">0 / 100</span>
+              <span id="digit-count" class="digit-count" aria-live="polite">0 / 30</span>
             </div>
-            <textarea id="sequence" name="sequence" rows="8" spellcheck="false"
+            <textarea id="sequence" name="sequence" rows="5" spellcheck="false"
               autocomplete="off" autocapitalize="off" aria-describedby="format-help error"
               placeholder="숫자를 입력하거나 예시를 불러오세요."></textarea>
             <p id="format-help" class="help">공백과 쉼표를 함께 사용할 수 있습니다.</p>

@@ -1,4 +1,4 @@
-"""고정한 SVM 후보로 숫자열을 분류하는 로컬 웹 시연."""
+"""입력 길이에 맞춰 Train에서 학습한 SVM으로 숫자열을 분류한다."""
 
 import argparse
 import csv
@@ -24,7 +24,10 @@ MAX_BODY_BYTES = 8192
 
 
 class DemoModel:
-    def __init__(self):
+    def __init__(self, length=30):
+        if length not in (30, 100):
+            raise ValueError("시연 길이는 30 또는 100이어야 합니다.")
+        self.length = length
         self.spec = read_json(ROOT / "results/modeling/frozen_candidate.json")
         validation = read_json(ROOT / "results/modeling/validation.json")
         if self.spec != validation["candidate"] or self.spec["versions"] != versions():
@@ -32,22 +35,32 @@ class DemoModel:
         train = load_features("train", self.spec["length"])
         if sha256(ROOT / f"data/features/train_L{self.spec['length']}.csv") != self.spec["train_features_sha256"]:
             raise ValueError("후보를 정한 뒤 Train 특징 파일이 바뀌었습니다.")
+        if self.length != self.spec["length"]:
+            digits = [f"digit_{i:03}" for i in range(1, self.length + 1)]
+            train = pd.DataFrame([
+                {**extract([int(row[key]) for key in digits]), "label": int(row["label"])}
+                for row in self.load_rows("train")
+            ])
         self.model = fit_model(self.spec["model"], train, self.spec["features"])
         self.examples = self.load_examples(validation)
 
+    def load_rows(self, split):
+        if split not in ("train", "valid"):
+            raise ValueError("시연에는 Train과 Valid 자료를 사용합니다.")
+        info = read_json(ROOT / "metadata/split_report.json")["splits"][split]
+        source = ROOT / info["file"]
+        if sha256(source) != info["sha256"]:
+            raise ValueError(f"{split} 원자료가 기존 분할과 다릅니다.")
+        return list(csv.DictReader(io.StringIO(source.read_text(encoding="utf-8"))))
+
     def load_examples(self, validation):
-        split = read_json(ROOT / "metadata/split_report.json")["splits"]["valid"]
-        source = ROOT / split["file"]
-        if sha256(source) != split["sha256"]:
-            raise ValueError("Valid 원자료가 기존 분할과 다릅니다.")
-        rows = {row["sample_id"]: row for row in
-                csv.DictReader(io.StringIO(source.read_text(encoding="utf-8")))}
+        rows = {row["sample_id"]: row for row in self.load_rows("valid")}
         examples = []
         for label, name in ((1, "사람 예시"), (0, "컴퓨터 예시")):
             chosen = next(row for row in validation["predictions"]
                           if row["actual"] == label and row["prediction"] == label)
             original = rows[chosen["sample_id"]]
-            digits = [original[f"digit_{i:03}"] for i in range(1, self.spec["length"] + 1)]
+            digits = [original[f"digit_{i:03}"] for i in range(1, self.length + 1)]
             examples.append({"name": name, "sample_id": original["sample_id"],
                              "sequence": " ".join(digits)})
         return examples
@@ -58,8 +71,8 @@ class DemoModel:
         if not re.fullmatch(r"[1-9\s,]+", sequence):
             raise ValueError("1~9 숫자와 공백, 쉼표만 입력할 수 있습니다.")
         digits = [int(char) for char in re.sub(r"[\s,]", "", sequence)]
-        if len(digits) != self.spec["length"]:
-            raise ValueError(f"숫자를 정확히 {self.spec['length']}개 입력하세요. 현재 {len(digits)}개입니다.")
+        if len(digits) != self.length:
+            raise ValueError(f"숫자를 정확히 {self.length}개 입력하세요. 현재 {len(digits)}개입니다.")
         features = extract(digits)
         frame = pd.DataFrame([features])
         score = float(score_people(self.model, frame, self.spec["features"])[0])
@@ -89,7 +102,7 @@ class DemoHandler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/api/config":
             demo = self.server.demo
-            self.send_json(200, {"model": demo.spec["name"], "length": demo.spec["length"],
+            self.send_json(200, {"model": demo.spec["name"], "length": demo.length,
                                  "threshold": demo.spec["threshold"], "examples": demo.examples})
         elif path in STATIC_FILES:
             filename, content_type = STATIC_FILES[path]
@@ -128,11 +141,12 @@ class DemoHandler(BaseHTTPRequestHandler):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--length", type=int, choices=(30, 100), default=30)
     args = parser.parse_args()
     if not 0 <= args.port <= 65535:
         parser.error("포트는 0~65535 범위여야 합니다.")
-    print("저장된 설정으로 SVM을 학습하는 중입니다.", flush=True)
-    demo = DemoModel()
+    print(f"Train 숫자열 앞 {args.length}자리로 SVM을 학습하는 중입니다.", flush=True)
+    demo = DemoModel(args.length)
     with ThreadingHTTPServer(("127.0.0.1", args.port), DemoHandler) as server:
         server.demo = demo
         print(f"시연 화면 http://127.0.0.1:{server.server_port}", flush=True)

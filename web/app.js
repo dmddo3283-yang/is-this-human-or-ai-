@@ -24,7 +24,7 @@ function updateInput() {
   request = undefined;
   const digits = sequence.value.replace(/[\s,]/g, "");
   const allowed = /^[1-9\s,]*$/.test(sequence.value);
-  const length = config?.length ?? 100;
+  const length = config?.length ?? 30;
   count.textContent = `${digits.length} / ${length}`;
   count.classList.toggle("exceeded", digits.length > length);
   submit.disabled = !config || !allowed || digits.length !== length;
@@ -38,13 +38,13 @@ function updateInput() {
 }
 
 sequence.addEventListener("input", () => {
-  source.textContent = "예시는 기존 Valid 자료입니다.";
+  source.textContent = `예시는 기존 Valid 자료의 앞 ${config?.length ?? 30}자리입니다.`;
   updateInput();
 });
 
 clear.addEventListener("click", () => {
   sequence.value = "";
-  source.textContent = "예시는 기존 Valid 자료입니다.";
+  source.textContent = `예시는 기존 Valid 자료의 앞 ${config?.length ?? 30}자리입니다.`;
   updateInput();
   sequence.focus();
 });
@@ -108,6 +108,7 @@ async function initialize() {
     config = await response.json();
     document.querySelector("#model-name").textContent = `${config.model} · ${config.length}자리`;
     document.querySelector("#input-guide").textContent = `1~9 숫자 ${config.length}개를 입력하세요.`;
+    source.textContent = `예시는 기존 Valid 자료의 앞 ${config.length}자리입니다.`;
     const buttons = document.querySelector("#example-buttons");
     for (const example of config.examples) {
       const button = document.createElement("button");
