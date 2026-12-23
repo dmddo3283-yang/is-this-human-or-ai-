@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>숫자열 분류</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/style.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <main class="page">
+      <header class="page-header">
+        <div>
+          <h1>숫자열 분류</h1>
+          <p id="input-guide">1~9 숫자 100개를 입력하세요.</p>
+        </div>
+        <span id="model-name" class="model-name">SVM</span>
+      </header>
+
+      <div class="workspace">
+        <section class="input-panel" aria-labelledby="sequence-label">
+          <form id="classify-form">
+            <div class="field-header">
+              <label id="sequence-label" for="sequence">숫자열</label>
+              <span id="digit-count" class="digit-count" aria-live="polite">0 / 100</span>
+            </div>
+            <textarea id="sequence" name="sequence" rows="8" spellcheck="false"
+              autocomplete="off" autocapitalize="off" aria-describedby="format-help error"
+              placeholder="숫자를 입력하거나 예시를 불러오세요."></textarea>
+            <p id="format-help" class="help">공백과 쉼표를 함께 사용할 수 있습니다.</p>
+            <p id="error" class="error" role="alert" hidden></p>
+
+            <div class="actions">
+              <button id="submit" type="submit" class="primary" disabled>분류하기</button>
+              <button id="clear" type="button" class="quiet" disabled>지우기</button>
+            </div>
+          </form>
+
+          <div class="examples">
+            <div id="example-buttons" class="example-buttons" aria-label="예시 숫자열"></div>
+            <p id="example-source" class="help">예시는 기존 Valid 자료입니다.</p>
+          </div>
+        </section>
+
+        <section class="result-panel" aria-labelledby="result-heading">
+          <h2 id="result-heading">분류 결과</h2>
+          <p id="result-status" class="result-status" role="status">입력 대기</p>
+          <div id="result" hidden>
+            <div class="prediction">
+              <p id="prediction-label" class="prediction-label"></p>
+              <span id="prediction-summary"></span>
+            </div>
+            <div class="score-header">
+              <span>사람 점수</span>
+              <strong id="people-score"></strong>
+            </div>
+            <div id="score-meter" class="score-meter" role="meter" aria-label="사람 점수"
+              aria-valuemin="0" aria-valuemax="1" aria-valuenow="0">
+              <div id="score-fill" class="score-fill"></div>
+              <div id="threshold-marker" class="threshold-marker"></div>
+            </div>
+            <div class="score-scale"><span>0</span><span>1</span></div>
+            <p id="threshold-help" class="help"></p>
+
+            <dl class="features">
+              <div><dt>연속 반복률</dt><dd id="repeat-rate"></dd></div>
+              <div><dt>두 칸 반복률</dt><dd id="lag2-rate"></dd></div>
+            </dl>
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
